@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee To Do List System</title>
+
+<style>
+:root {
+  --primary:#2563eb;
+  --bg:#f1f5f9;
+  --card:#ffffff;
+  --low:#22c55e;
+  --medium:#f59e0b;
+  --high:#ef4444;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin:0;
+  background:var(--bg);
+}
+
+/* CONTAINER */
+.app {
+  max-width: 520px;
+  margin: auto;
+  padding: 16px;
+}
+
+/* HEADER */
+.header {
+  background: var(--primary);
+  color: white;
+  padding: 16px;
+  border-radius: 14px;
+}
+
+.header h2 {
+  margin: 0;
+}
+
+.header small {
+  opacity: .85;
+}
+
+/* CARD */
+.card {
+  background: var(--card);
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.08);
+}
+
+/* FORM */
+textarea, select, input[type="date"] {
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: none;
+  background: var(--primary);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* TASK */
+.task {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  margin-top: 10px;
+  background: #f8fafc;
+  border-radius: 10px;
+  align-items: center;
+}
+
+.task.done {
+  opacity: .6;
+  text-decoration: line-through;
+}
+
+.badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: white;
+}
+
+.low { background: var(--low); }
+.medium { background: var(--medium); }
+.high { background: var(--high); }
+
+/* PROGRESS */
+.progress {
+  background: #e5e7eb;
+  height: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.progress div {
+  height: 100%;
+  background: var(--primary);
+}
+
+/* RESPONSIVE FOR LAPTOP */
+@media (min-width: 768px) {
+  .app {
+    max-width: 800px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- HEADER -->
+<div class="header">
+  <h2>Budi Sambodo</h2>
+  <small>Network Engineer</small><br>
+  <small id="today"></small>
+</div>
+
+<!-- INPUT TASK -->
+<div class="card">
+  <h3>Tambah Tugas</h3>
+  <textarea id="taskText" placeholder="Tuliskan tugas pekerjaan..."></textarea>
+
+  <select id="priority">
+    <option value="low">Low Priority</option>
+    <option value="medium">Medium Priority</option>
+    <option value="high">High Priority</option>
+  </select>
+
+  <label>Mulai</label>
+  <input type="date" id="startDate">
+
+  <label>Selesai</label>
+  <input type="date" id="endDate">
+
+  <button onclick="addTask()">Submit</button>
+</div>
+
+<!-- PROGRESS -->
+<div class="card">
+  <h3>Progress Hari Ini</h3>
+  <div class="progress">
+    <div id="progressBar"></div>
+  </div>
+  <small id="progressText"></small>
+</div>
+
+<!-- TODO -->
+<div class="card">
+  <h3>To Do (Aktif)</h3>
+  <div id="todoList"></div>
+</div>
+
+<!-- DONE -->
+<div class="card">
+  <h3>Done</h3>
+  <div id="doneList"></div>
+</div>
+
+<button style="background:#ef4444" onclick="deleteAll()">Delete All</button>
+
+</div>
+
+<script>
+/* ===== STATE ===== */
+let todos = JSON.parse(localStorage.getItem("todos")) || [];
+
+/* ===== ELEMENT ===== */
+const todoList = document.getElementById("todoList");
+const doneList = document.getElementById("doneList");
+
+/* ===== DATE ===== */
+const today = new Date().toISOString().split("T")[0];
+startDate.value = today;
+endDate.value = today;
+
+document.getElementById("today").innerText =
+  new Date().toLocaleDateString("id-ID", {
+    weekday:"long",
+    day:"numeric",
+    month:"long",
+    year:"numeric"
+  });
+
+/* ===== SAVE ===== */
+function save() {
+  localStorage.setItem("todos", JSON.stringify(todos));
+}
+
+/* ===== ADD TASK ===== */
+function addTask() {
+  if (!taskText.value.trim()) return alert("Tugas tidak boleh kosong");
+  if (startDate.value > endDate.value)
+    return alert("Tanggal mulai tidak valid");
+
+  todos.push({
+    id: Date.now(),
+    text: taskText.value,
+    priority: priority.value,
+    startDate: startDate.value,
+    endDate: endDate.value,
+    done: false
+  });
+
+  taskText.value = "";
+  save();
+  render();
+}
+
+/* ===== TOGGLE ===== */
+function toggleTask(id) {
+  const task = todos.find(t => t.id === id);
+  task.done = !task.done;
+  save();
+  render();
+}
+
+/* ===== DELETE ===== */
+function deleteAll() {
+  if (confirm("Hapus semua tugas?")) {
+    todos = [];
+    save();
+    render();
+  }
+}
+
+/* ===== FILTER ACTIVE ===== */
+function isActiveToday(task) {
+  return today >= task.startDate && today <= task.endDate;
+}
+
+/* ===== RENDER ===== */
+function render() {
+  todoList.innerHTML = "";
+  doneList.innerHTML = "";
+
+  const activeTasks = todos.filter(isActiveToday);
+
+  activeTasks.forEach(task => {
+    const el = document.createElement("div");
+    el.className = "task" + (task.done ? " done" : "");
+    el.innerHTML = `
+      <input type="checkbox" ${task.done ? "checked" : ""}
+        onclick="toggleTask(${task.id})">
+      <div style="flex:1">
+        ${task.text}<br>
+        <small>${task.startDate} → ${task.endDate}</small><br>
+        <span class="badge ${task.priority}">
+          ${task.priority.toUpperCase()}
+        </span>
+      </div>
+    `;
+    task.done ? doneList.appendChild(el) : todoList.appendChild(el);
+  });
+
+  const doneCount = activeTasks.filter(t => t.done).length;
+  const percent = activeTasks.length
+    ? (doneCount / activeTasks.length) * 100
+    : 0;
+
+  progressBar.style.width = percent + "%";
+  progressText.innerText =
+    `${doneCount} dari ${activeTasks.length} tugas selesai`;
+}
+
+render();
+</script>
+
+</body>
+</html>
